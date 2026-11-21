@@ -37,15 +37,33 @@ ROTATE degrees (0/90/180/270 clockwise) and rendered at SCALE device units/pt."
               (max 1 (ceiling (- cw 1d-6)))
               (max 1 (ceiling (- ch 1d-6)))))))
 
-(defun render-page (doc n &key (scale 1.0))
+(defun page-pixel-size (doc n &key (scale 1.0))
+  "(values W H): page N of DOC rendered at SCALE, in pixels -- what RENDER-PAGE makes, and the
+   space its :WINDOW is in."
+  (let ((page (get-page doc n)))
+    (destructuring-bind (x0 y0 x1 y1) (page-render-box page)
+      (multiple-value-bind (m cw ch) (device-transform x0 y0 x1 y1 (page-rotate page) scale)
+        (declare (ignore m))
+        (values cw ch)))))
+
+(defun render-page (doc n &key (scale 1.0) window)
   "Render page N (0-based) of DOC to a straight-alpha RGBA PIGMENT:IMG at SCALE
 device units per PDF point.  Vector content (paths, fills, strokes, clips, colour
-under the CTM) is painted; text and images are parsed but not yet drawn."
+under the CTM) is painted; text and images are parsed but not yet drawn.
+
+WINDOW (X Y W H), in the pixels of the whole page at SCALE (PAGE-PIXEL-SIZE): only
+that part, as a WxH image.  A page too big to hold at once is rendered in strips --
+gesso's working arrays are the canvas's size, and the canvas is the window."
   (let* ((page (get-page doc n))
          (box (page-render-box page)))
     (destructuring-bind (x0 y0 x1 y1) box
       (multiple-value-bind (m cw ch)
           (device-transform x0 y0 x1 y1 (page-rotate page) scale)
+        (when window
+          (destructuring-bind (wx wy ww wh) window
+            (setf m (list (first m) (second m) (third m) (fourth m)
+                          (- (fifth m) wx) (- (sixth m) wy))
+                  cw (max 1 ww) ch (max 1 wh))))
         (let* ((ctx (gesso:make-context cw ch :background '(255 255 255)))
                (ip (make-interp :ctx ctx
                                 :state (%make-gstate2 :ctm (copy-list m))

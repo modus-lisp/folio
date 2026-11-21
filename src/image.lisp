@@ -683,6 +683,22 @@ stream) if present.  NIL on failure."
           (or (find-if (lambda (s) (and (>= (* (/ iw s) 4/3) dw) (>= (* (/ ih s) 4/3) dh))) '(8 4 2)) 1)
           1))))
 
+(defvar *image-memo* nil
+  "NIL, or an EQ hash table a caller binds while it renders ONE page more than once -- in strips,
+   RENDER-PAGE's :WINDOW -- so an image is decoded once for the page and not once a strip: a
+   slide's 4K photo behind every strip of a phone's landscape page was decoded seven times.  Keyed
+   by the image's dictionary (the parsed document's own object) and the decode scale.")
+
+(defun %memo-rgba (dict scale thunk)
+  "(values RGBA W H): THUNK's, or *IMAGE-MEMO*'s from an earlier call with DICT at SCALE."
+  (let ((hit (and *image-memo* (gethash dict *image-memo*))))
+    (if (and hit (eql (first hit) scale))
+        (values-list (rest hit))
+        (multiple-value-bind (rgba w h) (funcall thunk)
+          (when (and *image-memo* rgba)
+            (setf (gethash dict *image-memo*) (list scale rgba w h)))
+          (values rgba w h)))))
+
 (defun paint-decoded-image (ip dict data left)
   "Shared by image XObjects and inline images: build RGBA (DCT via pigment, else
 sample-unpacked) and blit it through the CTM onto the canvas."
@@ -692,14 +708,20 @@ sample-unpacked) and blit it through the CTM onto the canvas."
       ((and left (member (car left) '("DCTDecode" "DCT") :test #'string=))
        (let* ((bytes (if (typep data '(simple-array (unsigned-byte 8) (*)))
                          data (coerce data '(simple-array (unsigned-byte 8) (*)))))
-              (img (ignore-errors (pigment:jpeg-decode bytes :scale (%dct-scale ip bytes)))))
-         (if (typep img 'pigment:img)
-             (let ((rgba (pigment:img-rgba img))
-                   (w (pigment:img-w img)) (h (pigment:img-h img)))
-               ;; a JPEG can carry an /SMask that lives outside the codec
-               (apply-soft-mask ip dict rgba w h)
-               (blit-rgba ip rgba w h))
-             (pushnew "DCTDecode" *deferred-image-filters* :test #'string=))))
+              (scale (%dct-scale ip bytes)))
+         (multiple-value-bind (rgba w h)
+             (%memo-rgba dict scale
+                         (lambda ()
+                           (let ((img (ignore-errors (pigment:jpeg-decode bytes :scale scale))))
+                             (when (typep img 'pigment:img)
+                               (let ((rgba (pigment:img-rgba img))
+                                     (w (pigment:img-w img)) (h (pigment:img-h img)))
+                                 ;; a JPEG can carry an /SMask that lives outside the codec
+                                 (apply-soft-mask ip dict rgba w h)
+                                 (values rgba w h))))))
+           (if rgba
+               (blit-rgba ip rgba w h)
+               (pushnew "DCTDecode" *deferred-image-filters* :test #'string=)))))
       ;; ---- CCITT Group 3/4 fax: decode to a 1-bit sample buffer, then run the
       ;;      ordinary BPC-1 / colour-space / ImageMask / Decode path ----
       ((and left (member (car left) '("CCITTFaxDecode" "CCF") :test #'string=))
@@ -722,7 +744,12 @@ sample-unpacked) and blit it through the CTM onto the canvas."
        (pushnew (car left) *deferred-image-filters* :test #'string=))
       ;; ---- Flate/raw samples ----
       (t
-       (multiple-value-bind (rgba w h) (decode-image-to-rgba ip dict data left)
+       (multiple-value-bind (rgba w h)
+           (let ((thunk (lambda () (decode-image-to-rgba ip dict data left))))
+             ;; a stencil mask is painted in the fill colour of the moment: never memoized
+             (if (let ((v (img-dget doc dict "ImageMask" "IM"))) (or (eq v :true) (eq v t)))
+                 (funcall thunk)
+                 (%memo-rgba dict 1 thunk)))
          (when rgba
            (blit-rgba ip rgba w h)))))))
 
