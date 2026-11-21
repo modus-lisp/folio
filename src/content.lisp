@@ -58,6 +58,11 @@
     (setf (gstate2-ctm n) (copy-list (gstate2-ctm s)))
     n))
 
+(defvar *font-memo* nil
+  "NIL, or an EQ hash table (font dictionary -> PDF-FONT) a caller binds while it renders a page
+   more than once -- in strips -- so the page's fonts are loaded once and not once a strip: on
+   modus a slide's CID fonts' width tables were 6% of rendering it.")
+
 (defstruct interp
   ctx                                   ; the gesso context we paint through
   state                                 ; the current gstate2
@@ -73,7 +78,7 @@
   (in-text nil)
   (tm (gesso:mat-identity))             ; text matrix Tm
   (tlm (gesso:mat-identity))            ; text-line matrix Tlm
-  (font-cache (make-hash-table :test 'eq)) ; font-dict -> PDF-FONT
+  (font-cache (or *font-memo* (make-hash-table :test 'eq))) ; font-dict -> PDF-FONT
   ;; form-XObject recursion (§8.10.1): a depth counter + a stack of the form
   ;; streams currently being interpreted, to break reference cycles.
   (form-depth 0)

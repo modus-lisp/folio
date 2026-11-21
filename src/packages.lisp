@@ -33,7 +33,7 @@
    ;; ---- filters ----
    #:decode-stream #:apply-filter
    ;; ---- content-stream interpreter / rendering (M1) ----
-   #:render-page #:render-page-to-png #:page-pixel-size #:*image-memo*
+   #:render-page #:render-page-to-png #:page-pixel-size #:*image-memo* #:*font-memo*
    #:run-content #:make-interp #:interp #:device-transform
    ;; ---- interactive form recognition (AcroForm, §12.7) ----
    #:has-acroform-p #:acroform-info #:acroform-has-xfa-p
