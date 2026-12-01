@@ -1,5 +1,5 @@
 ;;;; test/make-pdfs.lisp — generate the hand-authored test PDFs.
-;;;; Run:  sbcl --script test/make-pdfs.lisp
+;;;; Run:  $LISP --script test/make-pdfs.lisp
 ;;;; Emits four minimal PDFs with byte-correct classic xref tables (and one
 ;;;; PDF-1.5 xref-stream + object-stream file) into test/.
 

@@ -1,6 +1,6 @@
 ;;;; test/render-batch.lisp — batch page renderer for the conformance harness.
 ;;;;
-;;;; usage: sbcl --script render-batch.lisp <manifest.txt> <out-dir>
+;;;; usage: $LISP --script render-batch.lisp <manifest.txt> <out-dir>
 ;;;;
 ;;;; Each manifest line: <name> <pdf-path> <page0> <scale>
 ;;;; Writes <out-dir>/folio-<name>-p<page>.png and prints one status line per

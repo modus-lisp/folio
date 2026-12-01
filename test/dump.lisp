@@ -1,5 +1,5 @@
 ;;;; test/dump.lisp — load folio and dump parse results for each test PDF.
-;;;; Run:  sbcl --script test/dump.lisp
+;;;; Run:  $LISP --script test/dump.lisp
 (handler-bind ((warning #'muffle-warning))
   (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
   (funcall (read-from-string "ql:quickload") "folio" :silent t))

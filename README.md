@@ -83,6 +83,32 @@ folio is also integrated into [`loom`](https://github.com/modus-lisp), the pure-
 browser: `application/pdf` responses (and `%PDF-` files) open inline on a
 scrollable page canvas, like a browser's built-in viewer.
 
+## Command
+
+```sh
+bin/folio paper.pdf                       # version, page count, encryption, page sizes
+bin/folio -p 3 -s 1.5 paper.pdf p3.png    # render page 3 at 1.5 pixels per point
+bin/folio --help
+```
+
+Pages count from 1 here (the Lisp API counts from 0).  Sibling checkouts beside this
+one are found without any setup.
+
+## Tests
+
+```sh
+bin/test
+# folio: every test passed
+```
+
+Offline, a few seconds once compiled: every fixture in `test/` is parsed and rendered
+(right page count, not blank, every image filter decoded), the PNG writer is checked,
+and so are `bin/folio`'s arguments.  It is a smoke test, not a fidelity test: scoring
+against pdfium is `test/conformance.py` (below), which needs Python and runs by hand.
+
+Both are Lisp files that run on `$LISP` (default `sbcl`): `LISP=modus bin/test`.  In a
+running image, `(folio.cli:main '("--help"))` is the same command without a process.
+
 ## Architecture
 
 The pipeline is **parse → interpret → paint**:
@@ -109,6 +135,7 @@ All pure-CL modus-lisp siblings, no FFI:
 - [`scribe`](https://github.com/modus-lisp/scribe) — font parsing, rasterization, compositing.
 - [`pigment`](https://github.com/modus-lisp/pigment) — image codecs (JPEG decode).
 - [`cram`](https://github.com/modus-lisp/cram) — zlib/DEFLATE inflate (Flate, xref & object streams).
+- [`natrium`](https://github.com/modus-lisp/natrium) — SHA-256/384/512 for the AES-256 (R6) security handler.
 
 ## Bundled data
 

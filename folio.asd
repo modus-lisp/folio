@@ -35,4 +35,17 @@ but nothing renders them.  No FFI, no Poppler, no MuPDF."
                              (:file "shading")
                              (:file "pattern")
                              (:file "render")
-                             (:file "form")))))
+                             (:file "form")
+                             (:file "cli"))))   ; the folio command (bin/folio): MAIN returns an exit code
+  :in-order-to ((test-op (test-op "folio/test"))))
+
+;;; Offline: the fixtures in test/ parsed and rendered, and the command's arguments.  The
+;;; fidelity check against pdfium is test/conformance.py, run by hand (it needs Python).
+(asdf:defsystem "folio/test"
+  :depends-on ("folio" "uiop")
+  :components ((:module "test" :serial t
+                :components ((:file "smoke")        ; every fixture parses, renders, has ink
+                             (:file "cli-test"))))  ; bin/folio's arguments, in the image
+  ;; Each RUN signals an error on a failure: test-op ignores what PERFORM returns.
+  :perform (test-op (o c) (uiop:symbol-call :folio.test :run)
+                          (uiop:symbol-call :folio.cli-test :run)))
