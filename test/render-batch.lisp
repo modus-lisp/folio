@@ -8,7 +8,7 @@
 ;;;; A render never aborts the batch (each page is guarded).
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
-(ql:quickload :folio :verbose nil :silent t)
+(require :folio)
 (in-package #:folio)
 
 (defun rfb (p)

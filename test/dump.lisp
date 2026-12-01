@@ -2,7 +2,7 @@
 ;;;; Run:  $LISP --script test/dump.lisp
 (handler-bind ((warning #'muffle-warning))
   (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
-  (funcall (read-from-string "ql:quickload") "folio" :silent t))
+  (require "folio"))
 
 (in-package #:folio)
 

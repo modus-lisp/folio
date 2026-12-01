@@ -1,7 +1,7 @@
 ;;;; test/render-m4.lisp — render a page to PNG, report deferred image filters.
 ;;;; usage: $LISP --script render-m4.lisp <pdf> <page0based> <out.png> [scale]
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
-(ql:quickload :folio :verbose nil :silent t)
+(require :folio)
 (in-package #:folio)
 
 (defun rfb (p)

@@ -9,7 +9,7 @@
   (let ((ql (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname))))
     (when (probe-file ql) (load ql))))
 (handler-bind ((warning #'muffle-warning))
-  (funcall (read-from-string "ql:quickload") "cram" :silent t))
+  (require "cram"))
 
 (defpackage #:folio-mkpdf (:use #:cl))
 (in-package #:folio-mkpdf)
